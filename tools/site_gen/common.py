@@ -3,17 +3,18 @@ import os
 import re
 SITE = "https://normaot.ru"
 # Output folder. Default: the working copy of the site. To preview/diff first:  set SITE_OUT=C:\tmp\site_preview
-SITE_OUT = os.environ.get("SITE_OUT", r"D:\Project\public_html")
+SITE_OUT = os.environ.get("SITE_OUT", r"D:\!Project\public_html")
 # True: preliminary Linux packages are on the site (download buttons, counter keys reestr-deb/-rpm/-linux).
 # Compatibility with Astra Linux / Alt is still NOT confirmed by the OS vendors, so every page must say
 # "preliminary build"; never declare compatibility before the documents exist (docs/LINUX_COMPAT_DOCS.md).
 LINUX_PUBLISHED = True
-VER = "3.11.3"; BUILD = "17.11.2026"; SIZE = "70 981 443 байт (≈ 68 МБ)"
-SHA = "070d5e25f37a3079024dc903a9abff3464084860169c1927bfed5eb589b62530"
+WINDOWS_SIGNED = True
+VER = "3.11.4"; BUILD = "24.11.2026"; SIZE = "71 582 126 байт (≈ 68 МБ)"
+SHA = "93091400d57dd104c4e9e424cb21bf90a489e46045e84081c29ec275e88ccaa8"
 LINUX_FILES = [  # (download key, file, size in MB, SHA-256, human name)
-    ("reestr-deb", "normaot-reestr_3.11.3_amd64.deb", "57", "416b807855497364d0ae144822d1179b5de7f061afbce5177c0b62cedd6e578e", "Astra Linux (.deb)"),
-    ("reestr-rpm", "normaot-reestr-3.11.3-alt1.x86_64.rpm", "79", "1f42188b3566786efa884032a7dd7122445a2bccdf80f0bce1b4a90f576a7bc2", "Альт, РЕД ОС (.rpm)"),
-    ("reestr-linux", "normaot-reestr-3.11.3-linux-x86_64.tar.gz", "80", "7376598c48f37d5c026de5bacfe9122c3cf30661e463de9808ae0ead805b9802", "Linux (.tar.gz)"),
+    ("reestr-deb", "normaot-reestr_3.11.4_amd64.deb", "57", "c92cadf9a1c16c5c64bf94d39dd59cc6bcea8e71640e52e250314d6a4a6f560a", "Astra Linux (.deb)"),
+    ("reestr-rpm", "normaot-reestr-3.11.4-alt1.x86_64.rpm", "79", "c858a959573571185fafb2c9c93ff3235f7a0e3754cc990ddd79139b7cf4ffae", "Альт, РЕД ОС (.rpm)"),
+    ("reestr-linux", "normaot-reestr-3.11.4-linux-x86_64.tar.gz", "80", "c648ba0f1000a321d65b2d16ff298bebc199d8a60585e443efa0fe5a8d3ae6b8", "Linux (.tar.gz)"),
 ]
 HIDE = True  # True: заглушки [УТОЧНИТЬ] не выводятся (пока владелец не заполнил); False: показать
 def TODO(s, pre=""):

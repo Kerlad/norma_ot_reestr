@@ -88,7 +88,7 @@ linux = [
  ("jaraco.classes, jaraco.functools, jaraco.context, more-itertools", "3.4.0 / 4.6.0 / 6.1.2 / 11.2.1", "MIT", "зависимости keyring; только Linux"),
  ("truststore", "0.10.5", "MIT", "проверка TLS по системному хранилищу сертификатов ОС; только Linux"),
  ("libxcb-cursor (xcb-util-cursor)", "0.1.4", "MIT (X11)", "библиотека для плагина xcb Qt; берётся из пакета Debian 12 и кладётся в сборку для Linux"),
- ("CPython (python-build-standalone)", "3.12", "PSF License", "переносимый интерпретатор, на котором собирается версия для Linux"),
+ ("CPython (python-build-standalone)", "3.12.16", "PSF License", "переносимый интерпретатор, на котором собирается версия для Linux"),
 ]
 build = [
  ("PyInstaller", "6.22.3", "GPL-2.0-or-later с исключением для загрузчика", "сборка EXE; загрузчик входит в EXE, исключение разрешает распространять собранные программы под любой лицензией"),
@@ -115,7 +115,7 @@ page("components.html", "Сторонние компоненты и лиценз
 <div class="note"><p><strong>Qt (LGPL-3.0).</strong> Библиотеки Qt подключены динамически и лежат в папке <code>_internal\\PySide6</code> отдельными DLL-файлами, поэтому пользователь может заменить их своей сборкой. Исходные коды и тексты лицензий PySide6/Qt доступны на <a href="https://code.qt.io/cgit/pyside/pyside-setup.git/" target="_blank" rel="noopener">code.qt.io</a>.</p></div>
 
 <h2>Дополнительно в сборке для Linux</h2>
-<p>Сборка для Linux (Astra Linux, Альт, РЕД ОС) содержит те же компоненты, кроме pywin32, и дополнительно:</p>
+<p>В Linux-сборке используются certifi 2026.11.20, charset-normalizer 3.5.3, pycparser 3.12, pycryptodomex 3.24.2, python-dateutil 4.0.0 и setuptools 84.2.1. В Linux-окружении сборки отсутствуют pywin32 и six.</p>
 <table>
 <tr><th>Компонент</th><th>Версия</th><th>Лицензия</th><th>Назначение</th></tr>
 %s

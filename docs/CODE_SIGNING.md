@@ -7,18 +7,17 @@
 
 ## 1. Что подписано и чем
 
-Начиная со сборки, выпущенной после 20.10.2026, исполняемый файл `NormaOT_Reestr.exe`
-подписан **самоподписанным** сертификатом разработчика:
+`NormaOT_Reestr.exe` в выпуске 3.11.4 подписан новым **самоподписанным** сертификатом с меткой времени. Если организация доверяла сертификату с отпечатком `981BDD1AEC938BD5BA0CAA2D84BDFB44CB6C83CB`, добавьте новый сертификат в доверенные издатели по инструкции ниже.
 
 | Параметр | Значение |
 |---|---|
 | Субъект | `CN=NormaOT (Кривоносов Д.А.), O=NormaOT, C=RU` |
 | Издатель | тот же (самоподписанный) |
-| Отпечаток SHA-1 | `981BDD1AEC938BD5BA0CAA2D84BDFB44CB6C83CB` |
+| Отпечаток SHA-1 | `EE780AAD49D98AB18F69BBE8E0870851DBD38B4F` |
 | Алгоритм | RSA 3072 / SHA-256 |
-| Действует до | 20.10.2036 |
+| Действует до | 24.11.2036 |
 | Файл открытой части | [`docs/signing/NormaOT_CodeSigning.cer`](signing/NormaOT_CodeSigning.cer) |
-| SHA-256 файла `.cer` | `E9A5F298230A3385A35924568E70007A7D941C07B5CC45A33D001D43DB896271` |
+| SHA-256 файла `.cer` | `404C8F33C636F0B1D2B7E4B400A9FE243E9FD099034387CA8362D0DA24BE927C` |
 
 Подпись содержит **метку времени** (RFC 3161), поэтому остаётся действительной и после
 окончания срока действия сертификата.
@@ -127,7 +126,7 @@ Get-FileHash .\NormaOT-Reestr.zip -Algorithm SHA256
 
 ```powershell
 Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher |
-    Where-Object { $_.Thumbprint -eq "981BDD1AEC938BD5BA0CAA2D84BDFB44CB6C83CB" } |
+    Where-Object { $_.Thumbprint -eq "EE780AAD49D98AB18F69BBE8E0870851DBD38B4F" } |
     Remove-Item
 ```
 

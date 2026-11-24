@@ -6,7 +6,7 @@ STATUS = ('<div class="note"><p><strong>Совместимость.</strong> П�
           '%s</p></div>'
           % TODO("реквизиты сертификатов совместимости после их получения"))
 
-# Test matrix of the published Linux build. Update on every release; claim only what was actually run.
+# Historical compatibility checks from 3.11.0–3.11.3.
 TESTED_DATE = "16.11.2026"
 TESTED = [
     ("Альт Рабочая станция 11.2 (x86-64)",
@@ -27,10 +27,11 @@ TESTED = [
      "не поддерживается: в системе glibc 2.24, программе нужна 2.34 или новее — менеджер пакетов не даст установить пакет"),
 ]
 TESTED_HTML = ('<h2 id="tested">Где проверена эта версия</h2>\n'
-               '<p>Проверки %s, версия %s (проверки в ОС выполнены на 3.11.1, запросы к реестру Минтруда — на 3.11.0; в 3.11.2 изменён адрес почты, в 3.11.3 — импорт из Excel и мелкие исправления интерфейса; сборка 3.11.3 проверена тестами и запуском в Ubuntu 24.04). Системы развёрнуты из официальных установочных образов в тестовой среде '
+               '<p>Выпуск 3.11.4 собран в Ubuntu 24.04 (WSL2). В этом окружении прошли автоматические тесты и дымовые сценарии, установлен пакет .deb и проверен первый запуск. Установку пакетов 3.11.4 в Astra Linux, Альт и РЕД ОС предстоит проверить.</p>\n'
+               '<p>Ниже результаты проверок предыдущих версий от %s. Установку в ОС проверяли на 3.11.1, запросы к реестру Минтруда — на 3.11.0. Системы развёрнуты из официальных установочных образов в тестовой среде '
                '(WSL2) на компьютере разработчика. Запросы к реестру Минтруда (по SetId и по СНИЛС) проверены в РЕД ОС и Альт; '
                'отправка XML из Linux не проверялась.</p>\n<table>\n<tr><th>ОС</th><th>Что проверено</th></tr>\n%s\n</table>\n'
-               % (TESTED_DATE, VER, "\n".join("<tr><td>%s</td><td>%s</td></tr>" % row for row in TESTED)))
+               % (TESTED_DATE, "\n".join("<tr><td>%s</td><td>%s</td></tr>" % row for row in TESTED)))
 
 _ROW = ('<tr><td>%s</td><td><a href="/download.php?f=%s" download="%s" '
         'onclick="ym(110179627,&#39;reachGoal&#39;,&#39;download_%s&#39;)">%s</a></td>'
@@ -127,7 +128,7 @@ sudo dnf remove normaot-reestr          # РЕД ОС</code></pre>
 <tr><td>Защита мастер-ключа</td><td>Windows DPAPI</td><td>Secret Service или парольная фраза</td></tr>
 <tr><td>Данные</td><td><code>%%APPDATA%%\\NormaOT</code></td><td><code>~/.local/share/NormaOT</code></td></tr>
 <tr><td>Установка</td><td>распаковать архив</td><td>пакет .deb / .rpm или архив</td></tr>
-<tr><td>Подпись файла</td><td>Authenticode (самоподписанный сертификат)</td><td>SHA-256 и, если опубликована, подпись GPG</td></tr>
+<tr><td>Проверка дистрибутива</td><td>%s</td><td>SHA-256 и, если опубликована, подпись GPG</td></tr>
 <tr><td>Негоциация прокси (Negotiate)</td><td>есть</td><td>нет</td></tr>
 <tr><td>Отправка отчёта об ошибке</td><td>Outlook или почтовый клиент по умолчанию</td><td>почтовый клиент по умолчанию (mailto)</td></tr>
 </table>
@@ -145,4 +146,5 @@ sudo dnf remove normaot-reestr          # РЕД ОС</code></pre>
        ROWS,
        VER,
        VER, VER, VER,
-       TODO("порядок подписи ключами Ready for Astra после выяснения у производителя ОС")), doc_tools=True)
+       TODO("порядок подписи ключами Ready for Astra после выяснения у производителя ОС"),
+       "SHA-256 архива и Authenticode у EXE" if WINDOWS_SIGNED else "SHA-256 архива"), doc_tools=True)

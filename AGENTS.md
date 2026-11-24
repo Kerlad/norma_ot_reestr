@@ -12,12 +12,13 @@
 ### EXE Build & Release
 1. Remove old build: `Remove-Item -Path "dist\NormaOT_Reestr" -Recurse -Force`
 2. Build EXE: `py -m PyInstaller NormaOT_Reestr.spec --noconfirm` (spec is versioned; onedir build, data dirs `schema/`, `templates/`, `resources/` go to `_internal/`; EXE file version is read from `utils/about_dialog.py:VERSION` — bump it first)
+   - Use a clean build PATH with the project venv, base Python and Windows directories. App-injected native tool paths can make PyInstaller bundle unrelated DLLs.
 3. Sign the EXE (UX-15): `powershell -ExecutionPolicy Bypass -File tools\sign_build.ps1`
-   - Certificate is never in the repo: `$env:NORMAOT_SIGN_THUMBPRINT` (store/USB token) or `-PfxPath`. Current self-signed cert: thumbprint `981BDD1AEC938BD5BA0CAA2D84BDFB44CB6C83CB` in `Cert:\CurrentUser\My` (created by `tools/make_signing_cert.ps1`; public part `docs/signing/NormaOT_CodeSigning.cer`, IT instructions `docs/CODE_SIGNING.md`)
-   - Exit code 2 = no certificate configured, build stays unsigned (SmartScreen warns); any other failure must stop the release
+   - Keep the private key outside the repo. Pass `$env:NORMAOT_SIGN_THUMBPRINT` (store/USB token) or `-PfxPath`. Current self-signed cert: thumbprint `EE780AAD49D98AB18F69BBE8E0870851DBD38B4F` in `Cert:\CurrentUser\My` (public cert `docs/signing/NormaOT_CodeSigning.cer`, IT instructions `docs/CODE_SIGNING.md`)
+   - Signing is required for website releases. Exit code 2 means configure the certificate before publishing. Stop on any other signing failure.
    - Signing is always timestamped; re-sign after every rebuild (PyInstaller rewrites the EXE), i.e. sign BEFORE zipping
 4. Create zip: `Compress-Archive -Path "dist\NormaOT_Reestr\*" -DestinationPath "dist\NormaOT-Reestr.zip" -Force` (a zip cannot be Authenticode-signed — publish its SHA-256 instead)
-5. Publish the zip on the website only: copy it to `D:\Project\public_html\NormaOT-Reestr.zip` (served by `download.php?f=reestr`), then update version/date/size/SHA-256 in `tools/site_gen/common.py`, `reestr.html`, `changelog.html` and README.md
+5. For every release of a site-hosted app, bump the app version, record changes, build all published platforms, and replace the app's downloads in `D:\!Project\public_html`. For NormaOT Reestr publish `NormaOT-Reestr.zip`, Linux packages and checksum files. Update `download.php`, affected site pages and generators, and README with version/date/size/SHA-256. Verify download mappings and published hashes against the built files.
 6. Commit source and docs only. `dist/` is gitignored: never commit release archives or build output (binaries were purged from git history on 2026-10-24 to keep the GitFlic/GitHub repositories small)
 
 ### Linux Build & Release (L-06, scripts in `tools/linux/`)

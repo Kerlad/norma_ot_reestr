@@ -1,5 +1,6 @@
 """B2, B3, R5, R14: network calls run in workers, results are handled in UI slots, no real network."""
 import os
+import re
 import sys
 import tempfile
 from unittest import mock
@@ -188,7 +189,7 @@ def test_snils_result_opens_dialog_without_snils_in_file_name(tab, monkeypatch):
     tab._on_snils_query_result({"success": True, "records": _records()})
     title, records, file_name = tab._show_registry_result.call_args.args
     assert len(records) == 2
-    assert "112" not in file_name and "233" not in file_name and file_name.endswith(".xlsx")
+    assert re.fullmatch(r"Запрос_по_СНИЛС_[0-9]{8}\.xlsx", file_name)
 
 
 # ---------------------------------------------------------------- R5 / R14

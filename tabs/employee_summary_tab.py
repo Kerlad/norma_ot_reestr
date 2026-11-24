@@ -783,6 +783,8 @@ class EmployeeSummaryTab(QWidget):
         import_btn = QPushButton("Импорт XLSX")
         set_role(import_btn, "secondary")
         import_btn.setIcon(themed_icon("download", "text", 16))
+        import_btn.setToolTip("Загрузить список сотрудников из столбцов «Должность», «ФИО», «СНИЛС». "
+                              "Столбцы потребности в обучении необязательны.")
         import_btn.clicked.connect(self._import_xlsx)
         layout.addWidget(import_btn)
 
@@ -1361,7 +1363,7 @@ class EmployeeSummaryTab(QWidget):
             return
         try:
             from openpyxl import load_workbook
-            from utils.record_rules import cell_text, id_cell_text, normalize_date
+            from utils.record_rules import cell_text, format_snils, id_cell_text, normalize_date
             wb = load_workbook(file_path, data_only=True)
             ws = wb.active
 
@@ -1392,73 +1394,87 @@ class EmployeeSummaryTab(QWidget):
 
             hidden_col = col_map.get('Потребность в обучении по программам')
 
-            if not program_cols and hidden_col is None:
-                QMessageBox.warning(self, "Ошибка", "Не найдены столбцы с потребностью в обучении по программам.\n\nОжидаются заголовки вида: 'программа #N Потребность' или 'Потребность в обучении по программам'")
+            employee_list = not program_cols and hidden_col is None
+            if employee_list and fio_col is None and (last_name_col is None or first_name_col is None):
+                QMessageBox.warning(self, "Ошибка", "Добавьте столбец «ФИО» или два столбца «Фамилия» и «Имя».")
                 return
 
             imported = 0
-            for row_num in range(2, ws.max_row + 1):
-                snils_raw = id_cell_text(ws.cell(row=row_num, column=snils_col + 1).value, 'snils')
-                if not snils_raw:
+            skipped = 0
+            for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+                if all(value is None for value in row):
                     continue
-                snils_clean = snils_raw.replace('-', '').replace(' ', '')
-                if not snils_clean.isdigit() or len(snils_clean) != 11:
+                snils_fmt = format_snils(id_cell_text(row[snils_col], 'snils'))
+                if not snils_fmt:
                     logger.info("Import: row %d skipped — invalid SNILS", row_num)
+                    skipped += 1
                     continue
-                snils_fmt = f"{snils_clean[:3]}-{snils_clean[3:6]}-{snils_clean[6:9]} {snils_clean[9:]}"
 
-                last_name = str(ws.cell(row=row_num, column=(last_name_col if last_name_col is not None else 0) + 1).value or '').strip() if last_name_col is not None else ''
-                first_name = str(ws.cell(row=row_num, column=(first_name_col if first_name_col is not None else 0) + 1).value or '').strip() if first_name_col is not None else ''
-                middle_name = str(ws.cell(row=row_num, column=(middle_name_col if middle_name_col is not None else 0) + 1).value or '').strip() if middle_name_col is not None else ''
-                position = str(ws.cell(row=row_num, column=(position_col if position_col is not None else 0) + 1).value or '').strip() if position_col is not None else ''
+                last_name = cell_text(row[last_name_col]) if last_name_col is not None else ''
+                first_name = cell_text(row[first_name_col]) if first_name_col is not None else ''
+                middle_name = cell_text(row[middle_name_col]) if middle_name_col is not None else ''
+                position = cell_text(row[position_col]) if position_col is not None else ''
                 if (not last_name or not first_name) and fio_col is not None:
-                    fio_raw = str(ws.cell(row=row_num, column=fio_col + 1).value or '').strip()
-                    if fio_raw:
-                        parts = fio_raw.split()
-                        if len(parts) >= 1: last_name = parts[0]
-                        if len(parts) >= 2: first_name = parts[1]
-                        if len(parts) >= 3: middle_name = ' '.join(parts[2:])
+                    parts = cell_text(row[fio_col]).split()
+                    if parts:
+                        last_name = parts[0]
+                    if len(parts) >= 2:
+                        first_name = parts[1]
+                    if len(parts) >= 3:
+                        middle_name = ' '.join(parts[2:])
+                if employee_list and (not last_name or not first_name):
+                    skipped += 1
+                    continue
 
                 required_programs = set()
+                has_training_values = False
                 if hidden_col is not None:
-                    hidden_val = cell_text(ws.cell(row=row_num, column=hidden_col + 1).value)
+                    hidden_val = cell_text(row[hidden_col])
                     if hidden_val:
-                        parts = [p.strip() for p in hidden_val.replace(';', ',').split(',')]
-                        for p in parts:
-                            if p in VALID_PROGRAMS:
-                                required_programs.add(p)
+                        has_training_values = True
+                        for program in hidden_val.replace(';', ',').split(','):
+                            program = program.strip()
+                            if program in VALID_PROGRAMS:
+                                required_programs.add(program)
 
                 for p, cols in program_cols.items():
-                    val = cell_text(ws.cell(row=row_num, column=cols['need'] + 1).value).lower()
+                    val = cell_text(row[cols['need']]).lower()
+                    if val:
+                        has_training_values = True
                     if val in ('1', 'да', 'true', 'yes'):
                         required_programs.add(p)
 
-                emp_id = EmployeesRepo.upsert({ 'snils': snils_fmt,
+                emp_data = {
+                    'snils': snils_fmt,
                     'last_name': last_name, 'first_name': first_name, 'middle_name': middle_name,
-                    'position': position,
-                    'required_programs': ';'.join(sorted(required_programs)),})
+                }
+                if position or not employee_list:
+                    emp_data['position'] = position
+                if has_training_values:
+                    emp_data['required_programs'] = ';'.join(sorted(required_programs))
+                emp_id = EmployeesRepo.upsert(emp_data)
                 for p in required_programs:
                     prog_data = {'program_id': int(p), 'need_training': 1}
                     if p in program_cols:
                         cols = program_cols[p]
                         if cols['date'] is not None:
-                            date_val = ws.cell(row=row_num, column=cols['date'] + 1).value
+                            date_val = row[cols['date']]
                             if date_val is not None:
                                 prog_data['exam_date'] = normalize_date(date_val) or cell_text(date_val)
                         if cols['protocol'] is not None:
-                            pval = ws.cell(row=row_num, column=cols['protocol'] + 1).value
+                            pval = row[cols['protocol']]
                             if pval is not None: prog_data['protocol'] = cell_text(pval)
                         if cols['reg'] is not None:
-                            rval = ws.cell(row=row_num, column=cols['reg'] + 1).value
+                            rval = row[cols['reg']]
                             if rval is not None: prog_data['base_no'] = cell_text(rval)
                     EmployeeProgramsRepo.upsert(emp_id, prog_data)
                 imported += 1
 
-            if imported == 0:
-                msg = "Не найдено сотрудников для импорта."
-                safe_message_box(self, QMessageBox.Icon.Information, "Результат", msg)
-            else:
-                safe_message_box(self, QMessageBox.Icon.Information, "Успех", f"Импортировано: {imported} сотрудников")
+            msg = f"Импортировано: {imported}" if imported else "Не найдено сотрудников для импорта."
+            if skipped:
+                fields = "СНИЛС и ФИО" if employee_list else "СНИЛС"
+                msg += f"\nПропущено строк: {skipped}. Проверьте {fields}."
+            safe_message_box(self, QMessageBox.Icon.Information, "Импорт сотрудников", msg)
             self.refresh_table()
         except Exception:
             logger.exception("Ошибка импорта XLSX")
