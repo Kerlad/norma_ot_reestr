@@ -9,8 +9,8 @@ SITE_OUT = os.environ.get("SITE_OUT", r"D:\!Project\public_html")
 # "preliminary build"; never declare compatibility before the documents exist (docs/LINUX_COMPAT_DOCS.md).
 LINUX_PUBLISHED = True
 WINDOWS_SIGNED = True
-VER = "3.11.4"; BUILD = "24.11.2026"; SIZE = "71 582 126 байт (≈ 68 МБ)"
-SHA = "93091400d57dd104c4e9e424cb21bf90a489e46045e84081c29ec275e88ccaa8"
+VER = "3.11.4"; BUILD = "24.11.2026"; SIZE = "69 763 202 байт (≈ 67 МБ)"
+SHA = "ef3db348c58332400e9ad306da57864e402b5c54066ee2ef9f0dbb83f3d85ce6"
 LINUX_FILES = [  # (download key, file, size in MB, SHA-256, human name)
     ("reestr-deb", "normaot-reestr_3.11.4_amd64.deb", "57", "c92cadf9a1c16c5c64bf94d39dd59cc6bcea8e71640e52e250314d6a4a6f560a", "Astra Linux (.deb)"),
     ("reestr-rpm", "normaot-reestr-3.11.4-alt1.x86_64.rpm", "79", "c858a959573571185fafb2c9c93ff3235f7a0e3754cc990ddd79139b7cf4ffae", "Альт, РЕД ОС (.rpm)"),
