@@ -289,6 +289,7 @@ parser = etree.XMLParser(
 
 ## Key Files
 - `tabs/employee_summary_tab.py` — main tab for registry sync, plan, stats
+- Summary XLSX import accepts a staff list (position/name/SNILS). Upsert by SNILS and preserve training when the need cells are absent or blank. Keep this flow separate from training-record XLSX import in «Внесение данных».
 - `tabs/summary_api_thread.py` — `ApiQueryThread` (registry query by SNILS, closes its DB connection) + API date helpers; `tabs/summary_export.py` — XLSX export and «trained» report; `tabs/summary_plan.py` — plan and «Текущая ситуация» snapshot. The tab keeps thin same-name methods delegating to these (module functions take the tab as first arg); `PlanDialog` is resolved via the tab module at call time (tests patch it there)
 - `tabs/data_entry_tab.py` — XML/XLSX import tab
 - `tabs/data_transfer_tab.py` — API send/query tab

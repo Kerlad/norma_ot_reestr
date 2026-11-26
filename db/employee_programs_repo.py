@@ -46,43 +46,54 @@ class EmployeeProgramsRepo:
             (employee_id, program_id))
 
     @staticmethod
-    def upsert(employee_id: int, program_data: dict):
+    def upsert(employee_id: int, program_data: dict, conn=None):
+        """Write one program, optionally in the caller's transaction."""
+        if conn is not None:
+            EmployeeProgramsRepo._upsert(conn, employee_id, program_data)
+            return
         db = DatabaseManager.get_instance()
+        with db.transaction() as own:
+            EmployeeProgramsRepo._upsert(own, employee_id, program_data)
+
+    @staticmethod
+    def _upsert(conn, employee_id: int, program_data: dict):
         program_id = program_data.get('program_id', 0)
         now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-        existing = EmployeeProgramsRepo.get(employee_id, program_id)
+        existing = conn.execute(
+            f"SELECT * FROM {EmployeeProgramsRepo.TABLE} WHERE employee_id = ? AND program_id = ?",
+            (employee_id, program_id),
+        ).fetchone()
         status = program_data.get('status')
         if not status:
             status = EmployeeProgramsRepo._calc_status(
                 program_data.get('exam_date'), program_data.get('result'))
-        with db.transaction() as conn:
-            if existing:
-                conn.execute(f"""
-                    UPDATE {EmployeeProgramsRepo.TABLE}
-                    SET need_training=?, exam_date=?, protocol=?, base_no=?,
-                        result=?, status=?, updated_at=?
-                    WHERE employee_id=? AND program_id=?
-                """, (
-                    program_data.get('need_training', existing['need_training']),
-                    program_data.get('exam_date', existing['exam_date']),
-                    program_data.get('protocol', existing['protocol']),
-                    program_data.get('base_no', existing['base_no']),
-                    program_data.get('result', existing['result']),
-                    status, now, employee_id, program_id,
-                ))
-            else:
-                conn.execute(f"""
-                    INSERT INTO {EmployeeProgramsRepo.TABLE}
-                    (employee_id, program_id, need_training, exam_date, protocol,
-                     base_no, result, status, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    employee_id, program_id,
-                    program_data.get('need_training', 0),
-                    program_data.get('exam_date'), program_data.get('protocol'),
-                    program_data.get('base_no'), program_data.get('result'),
-                    status, now,
-                ))
+        if existing:
+            conn.execute(f"""
+                UPDATE {EmployeeProgramsRepo.TABLE}
+                SET need_training=?, exam_date=?, protocol=?, base_no=?,
+                    result=?, status=?, updated_at=?
+                WHERE employee_id=? AND program_id=?
+            """, (
+                program_data.get('need_training', existing['need_training']),
+                program_data.get('exam_date', existing['exam_date']),
+                program_data.get('protocol', existing['protocol']),
+                program_data.get('base_no', existing['base_no']),
+                program_data.get('result', existing['result']),
+                status, now, employee_id, program_id,
+            ))
+        else:
+            conn.execute(f"""
+                INSERT INTO {EmployeeProgramsRepo.TABLE}
+                (employee_id, program_id, need_training, exam_date, protocol,
+                 base_no, result, status, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                employee_id, program_id,
+                program_data.get('need_training', 0),
+                program_data.get('exam_date'), program_data.get('protocol'),
+                program_data.get('base_no'), program_data.get('result'),
+                status, now,
+            ))
 
     @staticmethod
     def update_need_training(employee_id: int, program_id: int, value: int):

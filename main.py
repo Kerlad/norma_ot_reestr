@@ -503,7 +503,7 @@ class MainWindow(QMainWindow):
 
     def _stop_background_threads(self):
         """Останавливает фоновые потоки вкладок, чтобы ни один QThread не был уничтожен во время работы."""
-        for name in ("data_transfer_tab", "exam_journal_tab", "data_entry_tab"):
+        for name in ("employee_summary_tab", "data_transfer_tab", "exam_journal_tab", "data_entry_tab"):
             tab = getattr(self, name, None)
             if tab is not None and hasattr(tab, "cleanup_threads"):
                 try:

@@ -32,7 +32,7 @@ from utils.dialog_base import BaseDialog
 from utils.field_validators import ValidatedLineEdit
 from utils.constants import VALID_PROGRAMS, DEFAULT_PROGRAMS, PROGRAM_TITLES
 from PySide6.QtWidgets import QStyledItemDelegate, QStyle
-from PySide6.QtCore import Qt, Signal, QTimer, QRect
+from PySide6.QtCore import Qt, Signal, Slot, QTimer, QRect
 from PySide6.QtGui import QColor, QPainter
 
 from db import (
@@ -54,6 +54,7 @@ logger = logging.getLogger(__name__)
 
 from tabs import summary_export, summary_plan
 from tabs.summary_api_thread import ApiQueryThread, _normalize_api_date, _dmy_gt  # noqa: F401 (re-export)
+from tabs.summary_import import SummaryImportDialog, SummaryImportThread
 
 
 BASE_COLUMNS = 3
@@ -615,6 +616,8 @@ class EmployeeSummaryTab(QWidget):
         self._current_filter_program = "all"
         self._current_filter_position = ""
         self._problem_only = False
+        self._xlsx_import_thread = None
+        self._xlsx_import_dialog = None
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(24, 16, 24, 12)
@@ -1358,127 +1361,58 @@ class EmployeeSummaryTab(QWidget):
         safe_message_box(self, QMessageBox.Icon.Information, "Импорт отчёта завершён", text)
 
     def _import_xlsx(self):
+        if self._xlsx_import_thread is not None:
+            return
         file_path, _ = QFileDialog.getOpenFileName(self, "Выберите XLSX файл", "", "Excel Files (*.xlsx)")
         if not file_path:
             return
-        try:
-            from openpyxl import load_workbook
-            from utils.record_rules import cell_text, format_snils, id_cell_text, normalize_date
-            wb = load_workbook(file_path, data_only=True)
-            ws = wb.active
+        thread = self._xlsx_import_thread = SummaryImportThread(file_path)
+        dialog = self._xlsx_import_dialog = SummaryImportDialog(thread, self)
+        thread.progress.connect(dialog.update_progress)
+        thread.finished.connect(self._on_xlsx_import_finished)
+        thread.finished.connect(thread.deleteLater)
+        dialog.open()
+        thread.start()
 
-            headers = [str(ws.cell(row=1, column=c).value or '').strip() for c in range(1, ws.max_column + 1)]
-            col_map = {h: i for i, h in enumerate(headers)}
+    @Slot()
+    def _on_xlsx_import_finished(self):
+        thread = self._xlsx_import_thread
+        if thread is None or self.sender() is not thread:
+            return
+        self._xlsx_import_thread = None
+        self._close_xlsx_import_dialog()
+        if thread.error:
+            safe_message_box(self, QMessageBox.Icon.Warning, "Ошибка импорта", thread.error)
+            return
+        if thread.result is None:
+            safe_message_box(self, QMessageBox.Icon.Information, "Импорт сотрудников", "Импорт отменён.")
+            return
 
-            if 'СНИЛС' not in col_map:
-                QMessageBox.warning(self, "Ошибка", "Не найден столбец 'СНИЛС'")
-                return
+        imported, skipped, employee_list = thread.result
+        msg = f"Импортировано: {imported}" if imported else "Не найдено сотрудников для импорта."
+        if skipped:
+            fields = "СНИЛС и ФИО" if employee_list else "СНИЛС"
+            msg += f"\nПропущено строк: {skipped}. Проверьте {fields}."
+        safe_message_box(self, QMessageBox.Icon.Information, "Импорт сотрудников", msg)
+        self.refresh_table()
 
-            snils_col = col_map['СНИЛС']
-            last_name_col = col_map.get('Фамилия')
-            first_name_col = col_map.get('Имя')
-            middle_name_col = col_map.get('Отчество')
-            position_col = col_map.get('Должность')
-            fio_col = col_map.get('ФИО')
+    def _close_xlsx_import_dialog(self):
+        dialog = self._xlsx_import_dialog
+        self._xlsx_import_dialog = None
+        if dialog is not None:
+            dialog.accept()
+            dialog.deleteLater()
 
-            program_cols = {}
-            for p in VALID_PROGRAMS:
-                need_key = f"программа #{p} Потребность"
-                date_key = f"программа #{p} Дата обучения"
-                proto_key = f"программа #{p} Протокол"
-                reg_key = f"программа #{p} Рег.№"
-                if need_key in col_map:
-                    program_cols[p] = { 'need': col_map[need_key],
-                        'date': col_map.get(date_key), 'protocol': col_map.get(proto_key),
-                        'reg': col_map.get(reg_key),}
-
-            hidden_col = col_map.get('Потребность в обучении по программам')
-
-            employee_list = not program_cols and hidden_col is None
-            if employee_list and fio_col is None and (last_name_col is None or first_name_col is None):
-                QMessageBox.warning(self, "Ошибка", "Добавьте столбец «ФИО» или два столбца «Фамилия» и «Имя».")
-                return
-
-            imported = 0
-            skipped = 0
-            for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-                if all(value is None for value in row):
-                    continue
-                snils_fmt = format_snils(id_cell_text(row[snils_col], 'snils'))
-                if not snils_fmt:
-                    logger.info("Import: row %d skipped — invalid SNILS", row_num)
-                    skipped += 1
-                    continue
-
-                last_name = cell_text(row[last_name_col]) if last_name_col is not None else ''
-                first_name = cell_text(row[first_name_col]) if first_name_col is not None else ''
-                middle_name = cell_text(row[middle_name_col]) if middle_name_col is not None else ''
-                position = cell_text(row[position_col]) if position_col is not None else ''
-                if (not last_name or not first_name) and fio_col is not None:
-                    parts = cell_text(row[fio_col]).split()
-                    if parts:
-                        last_name = parts[0]
-                    if len(parts) >= 2:
-                        first_name = parts[1]
-                    if len(parts) >= 3:
-                        middle_name = ' '.join(parts[2:])
-                if employee_list and (not last_name or not first_name):
-                    skipped += 1
-                    continue
-
-                required_programs = set()
-                has_training_values = False
-                if hidden_col is not None:
-                    hidden_val = cell_text(row[hidden_col])
-                    if hidden_val:
-                        has_training_values = True
-                        for program in hidden_val.replace(';', ',').split(','):
-                            program = program.strip()
-                            if program in VALID_PROGRAMS:
-                                required_programs.add(program)
-
-                for p, cols in program_cols.items():
-                    val = cell_text(row[cols['need']]).lower()
-                    if val:
-                        has_training_values = True
-                    if val in ('1', 'да', 'true', 'yes'):
-                        required_programs.add(p)
-
-                emp_data = {
-                    'snils': snils_fmt,
-                    'last_name': last_name, 'first_name': first_name, 'middle_name': middle_name,
-                }
-                if position or not employee_list:
-                    emp_data['position'] = position
-                if has_training_values:
-                    emp_data['required_programs'] = ';'.join(sorted(required_programs))
-                emp_id = EmployeesRepo.upsert(emp_data)
-                for p in required_programs:
-                    prog_data = {'program_id': int(p), 'need_training': 1}
-                    if p in program_cols:
-                        cols = program_cols[p]
-                        if cols['date'] is not None:
-                            date_val = row[cols['date']]
-                            if date_val is not None:
-                                prog_data['exam_date'] = normalize_date(date_val) or cell_text(date_val)
-                        if cols['protocol'] is not None:
-                            pval = row[cols['protocol']]
-                            if pval is not None: prog_data['protocol'] = cell_text(pval)
-                        if cols['reg'] is not None:
-                            rval = row[cols['reg']]
-                            if rval is not None: prog_data['base_no'] = cell_text(rval)
-                    EmployeeProgramsRepo.upsert(emp_id, prog_data)
-                imported += 1
-
-            msg = f"Импортировано: {imported}" if imported else "Не найдено сотрудников для импорта."
-            if skipped:
-                fields = "СНИЛС и ФИО" if employee_list else "СНИЛС"
-                msg += f"\nПропущено строк: {skipped}. Проверьте {fields}."
-            safe_message_box(self, QMessageBox.Icon.Information, "Импорт сотрудников", msg)
-            self.refresh_table()
-        except Exception:
-            logger.exception("Ошибка импорта XLSX")
-            safe_message_box(self, QMessageBox.Icon.Warning, "Ошибка", "Не удалось импортировать файл. Проверьте, что он не повреждён и соответствует шаблону")
+    def cleanup_threads(self):
+        thread = self._xlsx_import_thread
+        if thread is None:
+            return
+        self._xlsx_import_thread = None
+        thread.requestInterruption()
+        self._close_xlsx_import_dialog()
+        if not thread.wait(3000):
+            from tabs.data_transfer_tab import _park_running_thread
+            _park_running_thread(thread)
 
     def _export_xlsx(self, filtered=True):
         return summary_export._export_xlsx(self, filtered)
