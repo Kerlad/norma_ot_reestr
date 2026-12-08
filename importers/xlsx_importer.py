@@ -29,6 +29,8 @@ FIELD_KEYS = [
     'result', 'program', 'date', 'protocol'
 ]
 
+FULL_NAME_COLUMNS = ["ФИО", *COLUMNS[3:]]
+
 # Record key -> Russian column name (for error reports)
 _KEY_TO_COLUMN = dict(zip(FIELD_KEYS, COLUMNS))
 
@@ -40,6 +42,7 @@ def _norm_header(text) -> str:
 
 
 HEADER_SYNONYMS = {
+    "ФИО": ["фио"],
     "Фамилия": ["фамилия"],
     "Имя": ["имя"],
     "Отчество": ["отчество"],
@@ -54,7 +57,7 @@ HEADER_SYNONYMS = {
     "Дата": ["дата", "датапроверкизнаний"],
     "№ протокола": ["протокола", "протокол", "номерпротокола"],
 }
-REQUIRED_COLUMNS = ["Фамилия", "Имя", "СНИЛС", "Должность", "Результат",
+REQUIRED_COLUMNS = ["СНИЛС", "Должность", "Результат",
                     "№ программы", "Дата", "№ протокола"]
 
 _SYNONYM_LOOKUP = {syn: canon for canon, syns in HEADER_SYNONYMS.items() for syn in syns}
@@ -148,6 +151,20 @@ def validate_row(row_dict, row_num):
     errors — список словарей {'row','type','field','message','fio'} (без значений полей).
     fixed — True, если дата/результат/программы были нормализованы автоматически.
     """
+    if "ФИО" in row_dict and not {"Фамилия", "Имя"} <= row_dict.keys():
+        parts = _cell_text(row_dict["ФИО"]).split()
+        if not 2 <= len(parts) <= 3:
+            return False, [{
+                'row': row_num, 'type': 'Ошибка', 'field': 'ФИО', 'fio': '',
+                'message': 'Укажите фамилию и имя, затем отчество при наличии. '
+                           'Для составных имён используйте отдельные столбцы.',
+            }], False
+        row_dict = dict(row_dict, Фамилия=parts[0], Имя=parts[1],
+                        Отчество=parts[2] if len(parts) == 3 else '')
+        name_column = 'ФИО'
+    else:
+        name_column = None
+
     fio = _fio(row_dict)
     raw_date = row_dict.get('Дата')
     raw_result = row_dict.get('Результат')
@@ -203,7 +220,15 @@ def validate_row(row_dict, row_num):
         for err in validate_record(rec):
             if err.field == 'program' and not programs:
                 continue
-            add_error(_KEY_TO_COLUMN.get(err.field, err.field), err.message)
+            if err.field == 'program' and isinstance(raw_programs, float) and not raw_programs.is_integer():
+                add_error('№ программы', 'Excel сохранил значение как дробное число. '
+                                         'Введите список программ через точку с запятой, например 1;2.')
+                continue
+            column = _KEY_TO_COLUMN.get(err.field, err.field)
+            if name_column and err.field in ('last_name', 'first_name', 'middle_name'):
+                add_error(name_column, f'{column}. {err.message}')
+            else:
+                add_error(column, err.message)
         rec['source_row'] = row_num
         records.append(rec)
 
@@ -287,10 +312,12 @@ def _load_xlsx_openpyxl(file_path, password=None, progress_callback=None, cancel
             if row_count == 1:
                 headers = [_canonical_header(c) for c in row]
                 missing_cols = [col for col in REQUIRED_COLUMNS if col not in headers]
+                if "ФИО" not in headers:
+                    missing_cols.extend(col for col in ("Фамилия", "Имя") if col not in headers)
                 if missing_cols:
                     error_msg = (
                         f"В файле нет столбцов: {', '.join(missing_cols)}. "
-                        f"Ожидаются: {', '.join(COLUMNS)}. "
+                        "Для имени используйте «ФИО» или «Фамилия» и «Имя». "
                         "Скачайте шаблон на вкладке «Внесение данных»."
                     )
                     logger.warning("Missing columns: %s", missing_cols)

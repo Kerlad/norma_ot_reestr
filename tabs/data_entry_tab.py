@@ -5,6 +5,8 @@ import webbrowser
 from utils.ui_helpers import open_folder
 import shutil
 from openpyxl import Workbook
+from openpyxl.comments import Comment
+from openpyxl.styles import numbers
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QScrollArea,
     QFileDialog,
+    QInputDialog,
     QMessageBox,
     QFrame,
     QProgressBar,
@@ -1089,20 +1092,39 @@ class DataEntryTab(QWidget):
         # the result dialog stays open
 
     def create_template(self):
-        from importers.xlsx_importer import COLUMNS
+        from importers.xlsx_importer import COLUMNS, FULL_NAME_COLUMNS
         from utils.save_paths import suggest_path
 
+        separate_name = "Фамилия, имя и отчество в отдельных столбцах"
+        full_name = "ФИО в одном столбце"
+        choice, accepted = QInputDialog.getItem(
+            self, "Шаблон XLSX", "Формат имени сотрудника",
+            [separate_name, full_name], editable=False,
+        )
+        if not accepted:
+            return
+        columns = FULL_NAME_COLUMNS if choice == full_name else COLUMNS
+        filename = "Шаблон с ФИО.xlsx" if choice == full_name else "Шаблон.xlsx"
         template_path, _ = QFileDialog.getSaveFileName(
-            self, "Сохранить шаблон", suggest_path("Шаблон.xlsx"), "Excel Files (*.xlsx)"
+            self, "Сохранить шаблон", suggest_path(filename), "Excel Files (*.xlsx)"
         )
         if not template_path:
             return
         try:
             wb = Workbook()
-            ws = wb.active
-            ws.title = "Шаблон"
-            ws.append(list(COLUMNS))
-            wb.save(template_path)
+            try:
+                ws = wb.active
+                ws.title = "Шаблон"
+                ws.append(columns)
+                program_header = ws.cell(row=1, column=columns.index("№ программы") + 1)
+                ws.column_dimensions[program_header.column_letter].number_format = numbers.FORMAT_TEXT
+                program_header.comment = Comment("Несколько программ в одной ячейке: 1;2", "Норма ОТ")
+                if choice == full_name:
+                    ws["A1"].comment = Comment("Фамилия Имя Отчество. Отчество необязательно.", "Норма ОТ")
+                    ws.column_dimensions["A"].width = 28
+                wb.save(template_path)
+            finally:
+                wb.close()
 
             Toast.success(self, "Шаблон сохранён")
             reply = QMessageBox.question(

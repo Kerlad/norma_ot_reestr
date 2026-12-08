@@ -5,7 +5,7 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
 from utils import xml_output, save_paths
 
@@ -29,6 +29,14 @@ def _capture_dialog(monkeypatch, result=("", "")):
     return calls
 
 
+@pytest.fixture
+def template_format(monkeypatch):
+    def select(index):
+        monkeypatch.setattr(QInputDialog, "getItem", lambda parent, title, label, items, **kwargs: (items[index], True))
+    select(0)
+    return select
+
+
 def test_default_save_dir_is_documents_and_not_created(docs):
     expected = os.path.join(str(docs), "Норма ОТ", "XML")
     assert save_paths.default_save_dir() == expected
@@ -48,14 +56,17 @@ def test_default_save_dir_is_not_app_data_dir(docs):
     assert not save_paths.default_save_dir().startswith(get_app_data_dir())
 
 
-def test_create_template_saves_where_user_chose(docs, tmp_path, monkeypatch):
+@pytest.mark.parametrize("full_name", [False, True])
+def test_create_template_saves_where_user_chose(docs, tmp_path, monkeypatch, template_format, full_name):
     from openpyxl import load_workbook
-    from importers.xlsx_importer import COLUMNS
+    from importers.xlsx_importer import COLUMNS, FULL_NAME_COLUMNS
     from tabs import data_entry_tab
     from tabs.data_entry_tab import DataEntryTab
     from utils.app_paths import get_app_data_dir
 
-    target = tmp_path / "out" / "Шаблон.xlsx"
+    template_format(int(full_name))
+    filename = "Шаблон с ФИО.xlsx" if full_name else "Шаблон.xlsx"
+    target = tmp_path / "out" / filename
     target.parent.mkdir()
     calls = _capture_dialog(monkeypatch, (str(target), ""))
     monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No)
@@ -68,19 +79,28 @@ def test_create_template_saves_where_user_chose(docs, tmp_path, monkeypatch):
 
     assert calls[0][2].startswith(save_paths.default_save_dir())
     assert target.is_file()
-    assert [c.value for c in load_workbook(str(target)).active[1]] == COLUMNS
+    assert os.path.basename(calls[0][2]) == filename
+    workbook = load_workbook(target)
+    try:
+        sheet = workbook.active
+        assert [c.value for c in sheet[1]] == (FULL_NAME_COLUMNS if full_name else COLUMNS)
+        program = next(c for c in sheet[1] if c.value == "№ программы")
+        assert sheet.column_dimensions[program.column_letter].number_format == "@"
+        assert "1;2" in program.comment.text
+    finally:
+        workbook.close()
     assert toasts == ["Шаблон сохранён"]
-    assert not os.path.exists(os.path.join(get_app_data_dir(), "Шаблон.xlsx"))
+    assert not os.path.exists(os.path.join(get_app_data_dir(), filename))
 
 
-def test_create_template_cancel_writes_nothing(docs, monkeypatch):
+def test_create_template_cancel_writes_nothing(docs, monkeypatch, template_format):
     from tabs.data_entry_tab import DataEntryTab
     _capture_dialog(monkeypatch, ("", ""))
     DataEntryTab.create_template(SimpleNamespace(data_dir=""))
     assert not docs.exists()
 
 
-def test_create_template_error_text_has_no_exception(docs, tmp_path, monkeypatch):
+def test_create_template_error_text_has_no_exception(docs, tmp_path, monkeypatch, template_format):
     from tabs import data_entry_tab
     from tabs.data_entry_tab import DataEntryTab
     _capture_dialog(monkeypatch, (str(tmp_path / "missing_dir" / "x.xlsx"), ""))

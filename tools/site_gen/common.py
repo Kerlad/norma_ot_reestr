@@ -9,12 +9,12 @@ SITE_OUT = os.environ.get("SITE_OUT", r"D:\!Project\public_html")
 # "preliminary build"; never declare compatibility before the documents exist (docs/LINUX_COMPAT_DOCS.md).
 LINUX_PUBLISHED = True
 WINDOWS_SIGNED = True
-VER = "3.11.4"; BUILD = "24.11.2026"; SIZE = "69 763 202 байт (≈ 67 МБ)"
-SHA = "ef3db348c58332400e9ad306da57864e402b5c54066ee2ef9f0dbb83f3d85ce6"
+VER = "3.11.5"; BUILD = "08.12.2026"; SIZE = "71 589 309 байт (≈ 68 МБ)"
+SHA = "8dd36e0a4f3f0480fc03d225db46e5cee63b40a3fe7461bb3fd91135afcea932"
 LINUX_FILES = [  # (download key, file, size in MB, SHA-256, human name)
-    ("reestr-deb", "normaot-reestr_3.11.4_amd64.deb", "57", "c92cadf9a1c16c5c64bf94d39dd59cc6bcea8e71640e52e250314d6a4a6f560a", "Astra Linux (.deb)"),
-    ("reestr-rpm", "normaot-reestr-3.11.4-alt1.x86_64.rpm", "79", "c858a959573571185fafb2c9c93ff3235f7a0e3754cc990ddd79139b7cf4ffae", "Альт, РЕД ОС (.rpm)"),
-    ("reestr-linux", "normaot-reestr-3.11.4-linux-x86_64.tar.gz", "80", "c648ba0f1000a321d65b2d16ff298bebc199d8a60585e443efa0fe5a8d3ae6b8", "Linux (.tar.gz)"),
+    ("reestr-deb", "normaot-reestr_3.11.5_amd64.deb", "57", "e6a36248cf443e1d9b9bf127684a00df3657973412205faae466cd0a964ff9c1", "Astra Linux (.deb)"),
+    ("reestr-rpm", "normaot-reestr-3.11.5-alt1.x86_64.rpm", "79", "beb128eb471c76d70588a49cbab5fd580fca6d2628e894ba8dbe4b2343ad369c", "Альт, РЕД ОС (.rpm)"),
+    ("reestr-linux", "normaot-reestr-3.11.5-linux-x86_64.tar.gz", "80", "afec04b961ef6dce0f5cd5e38dbc7c0f271a2f8f9b283c33c0de37cdd433351f", "Linux (.tar.gz)"),
 ]
 HIDE = True  # True: заглушки [УТОЧНИТЬ] не выводятся (пока владелец не заполнил); False: показать
 def TODO(s, pre=""):

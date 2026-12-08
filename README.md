@@ -4,7 +4,7 @@
 
 # Норма ОТ: Реестр обучения
 
-[![Version](https://img.shields.io/badge/Version-3.11.4-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-3.11.5-blue)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Linux%20(preview)-lightgrey)](#скачать)
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/PySide6-Qt%206-green)](https://wiki.qt.io/PySide6_Getting_Started)
@@ -34,26 +34,34 @@
 
 Основной источник дистрибутива — сайт правообладателя:
 
-[⬇️ **Скачать NormaOT-Reestr.zip** (версия 3.11.4, Windows)](https://normaot.ru/download.php?f=reestr) · [страница программы](https://normaot.ru/reestr.html)
+[⬇️ **Скачать NormaOT-Reestr.zip** (версия 3.11.5, Windows)](https://normaot.ru/download.php?f=reestr) · [страница программы](https://normaot.ru/reestr.html)
 
 | | |
 |---|---|
-| Версия | **3.11.4** от 24.11.2026 — [что нового](CHANGELOG.md) |
+| Версия | **3.11.5** от 08.12.2026 — [что нового](CHANGELOG.md) |
 | Система | Windows 10 / 11, x64. Python не нужен |
 | Установка | Не требуется (portable): распакуйте архив и запустите `NormaOT_Reestr.exe`. Папку `_internal` рядом с EXE переносите вместе с ним |
-| Размер | 69 763 202 байт (≈ 67 МБ) |
-| Контрольная сумма | SHA-256 архива: `ef3db348c58332400e9ad306da57864e402b5c54066ee2ef9f0dbb83f3d85ce6` |
+| Размер | 71 589 309 байт (≈ 68 МБ) |
+| Контрольная сумма | SHA-256 архива: `8dd36e0a4f3f0480fc03d225db46e5cee63b40a3fe7461bb3fd91135afcea932` |
 | Цифровая подпись | `NormaOT_Reestr.exe` подписан самоподписанным сертификатом с меткой времени (отпечаток `EE780AAD49D98AB18F69BBE8E0870851DBD38B4F`). |
 
 Для обмена с реестром нужны доступ в интернет к `edu.rosmintrud.ru` и API-ключ организации из личного кабинета реестра.
 
 **Linux.** Пакеты для Astra Linux (`.deb`), Альт и РЕД ОС (`.rpm`) и переносимый `tar.gz` — на [странице программы](https://normaot.ru/reestr.html#linux-dl). Совместимость с этими ОС производителями ОС **пока не подтверждена**. Нужны 64-разрядная ОС, glibc ≥ 2.34 и libstdc++ из GCC ≥ 11. Мастер-ключ хранится в связке ключей ОС (Secret Service) или, если её нет, шифруется парольной фразой. Подробнее: [установка в Linux](https://normaot.ru/docs/install-linux.html), [чек-лист проверки](docs/LINUX_TEST_CHECKLIST.md).
 
+| Скачать для Linux | Размер | SHA-256 |
+|---|---:|---|
+| [normaot-reestr_3.11.5_amd64.deb](https://normaot.ru/download.php?f=reestr-deb) | ≈ 57 МБ | `e6a36248cf443e1d9b9bf127684a00df3657973412205faae466cd0a964ff9c1` |
+| [normaot-reestr-3.11.5-alt1.x86_64.rpm](https://normaot.ru/download.php?f=reestr-rpm) | ≈ 79 МБ | `beb128eb471c76d70588a49cbab5fd580fca6d2628e894ba8dbe4b2343ad369c` |
+| [normaot-reestr-3.11.5-linux-x86_64.tar.gz](https://normaot.ru/download.php?f=reestr-linux) | ≈ 80 МБ | `afec04b961ef6dce0f5cd5e38dbc7c0f271a2f8f9b283c33c0de37cdd433351f` |
+
 ---
 
 ## Возможности
 
 ### Разделы программы
+
+Во «Внесении данных» кнопка «Шаблон XLSX» предлагает выбрать отдельные столбцы имени или один столбец «ФИО». В одной ячейке укажите фамилию, имя и при наличии отчество в этом порядке. Несколько программ с общей датой, результатом и номером протокола укажите как `1;2` в столбце «№ программы».
 
 Навигация — боковое меню слева (раздел «Протоколы» вынесен в отдельную группу, внизу «Настройки и темы» и «Справка»).
 
@@ -142,7 +150,7 @@ Windows не смогла установить защищённое соедин
 
 ### Windows предупреждает о неизвестном издателе
 
-Сверьте SHA-256 скачанного ZIP со значением в разделе [«Скачать»](#скачать). Выпуск 3.11.4 подписан новым сертификатом. Проверка издателя и обновление доверенного сертификата описаны в [инструкции по цифровой подписи](docs/CODE_SIGNING.md).
+Сверьте SHA-256 скачанного ZIP со значением в разделе [«Скачать»](#скачать). Выпуск подписан сертификатом, который используется начиная с версии 3.11.4. Проверка издателя и обновление доверенного сертификата описаны в [инструкции по цифровой подписи](docs/CODE_SIGNING.md).
 
 ### Где лежат данные и логи
 
@@ -187,7 +195,7 @@ Windows не смогла установить защищённое соедин
 
 | Сведения | Где смотреть |
 |---|---|
-| Наименование, версия | «Норма ОТ: Реестр обучения» (`NormaOT_Reestr`), версия 3.11.4 от 24.11.2026 |
+| Наименование, версия | «Норма ОТ: Реестр обучения» (`NormaOT_Reestr`), версия 3.11.5 от 08.12.2026 |
 | Правообладатель (п. 4 «е») | Кривоносов Денис Альбертович, самозанятый — плательщик налога на профессиональный доход (НПД), ИНН 463224605381 — [normaot.ru/rightsholder.html](https://normaot.ru/rightsholder.html) |
 | Описание функциональных характеристик (п. 4 «ж», п. 11 «д») | [normaot.ru/docs/functional.html](https://normaot.ru/docs/functional.html) |
 | Установка и эксплуатация (п. 4 «ж», п. 11 «д») | [Windows](https://normaot.ru/docs/install.html) · [Linux](https://normaot.ru/docs/install-linux.html) · [руководство пользователя](https://normaot.ru/guide.html) |

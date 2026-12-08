@@ -24,7 +24,7 @@ from utils.crypto import (
 from utils.error_utils import safe_message_box
 
 
-VERSION = "3.11.4"
+VERSION = "3.11.5"
 
 
 class ClickableLabel(QLabel):

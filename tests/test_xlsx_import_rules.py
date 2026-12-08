@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from openpyxl import Workbook
 
 from importers import xlsx_importer
-from importers.xlsx_importer import COLUMNS, load_xlsx
+from importers.xlsx_importer import COLUMNS, FULL_NAME_COLUMNS, load_xlsx
 
 SNILS_A = "112-233-445 95"
 SNILS_B = "123-456-789 64"
@@ -92,6 +92,30 @@ def test_auto_fix_counter(tmp_path):
     assert records[0]["date"] == "04.11.2025"
     assert records[0]["result"] == "Удовлетворительно"
     assert xlsx_importer.LAST_IMPORT_STATS["auto_fixed"] == 1
+
+
+def test_program_list_text_and_decimal_cell(tmp_path):
+    path = _make(tmp_path, [_row(**{"№ программы": "1,2"}), _row(**{"№ программы": 1.2})])
+    records, details, rows, msg = load_xlsx(path)
+    assert msg == "" and rows == {3}
+    assert [record["program"] for record in records] == ["1", "2"]
+    assert "1;2" in details[0]["message"]
+
+
+def test_full_name_column(tmp_path):
+    path = _make(tmp_path, [
+        _row(ФИО="Тестов-Петров  Тест  Тестович", **{"№ программы": "1;2"}),
+        _row(ФИО="Тестов Тест"),
+        _row(ФИО="Тестов Тест Тестович Лишнее"),
+    ], FULL_NAME_COLUMNS)
+    records, details, rows, msg = load_xlsx(path)
+    assert msg == "" and rows == {4}
+    assert details[0]["field"] == "ФИО"
+    assert [(r["last_name"], r["first_name"], r["middle_name"], r["program"]) for r in records] == [
+        ("Тестов-Петров", "Тест", "Тестович", "1"),
+        ("Тестов-Петров", "Тест", "Тестович", "2"),
+        ("Тестов", "Тест", "", "1"),
+    ]
 
 
 def test_missing_last_name(tmp_path):
